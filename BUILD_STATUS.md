@@ -34,7 +34,7 @@ the repository name and the user's stated constraints.
 | Stage | Scope | Status | Verification / commit |
 |---|---|---|---|
 | 1. Foundation | Project configuration, safe defaults, health API, build tracking | Complete | `pytest tests/test_foundation.py`: 3 passed; `ruff check src tests`: passed; `aurel data status`: synthetic mode, four threads |
-| 2. Data | Reproducible synthetic data and DuckDB/Parquet Kaggle preparation | Pending | Pending |
+| 2. Data | Reproducible synthetic data and DuckDB/Parquet Kaggle preparation | Complete | `pytest tests/test_foundation.py tests/test_data.py`: 7 passed; `ruff check src tests`: passed; synthetic CLI generated 1,200 rows |
 | 3. Modeling | Bounded training, held-out evaluation, persisted model and metadata | Pending | Pending |
 | 4. Product | Prediction API and local dashboard | Pending | Pending |
 | 5. Delivery | Tests, container/dev instructions, end-to-end verification | Pending | Pending |
@@ -50,3 +50,15 @@ captured.
 - `ruff check src tests`: **passed**.
 - `aurel data status`: **synthetic** mode, **4** max threads, no Kaggle
   application file found.
+
+### Stage 2 evidence
+
+- `pytest tests/test_foundation.py tests/test_data.py`: **7 passed**.
+- `ruff check src tests`: **passed** after removing one unused import.
+- `aurel data generate --rows 1200`: wrote
+  `data/processed/demo_train.parquet`; **1,200 rows**, **84 defaults**,
+  **7.0%** default rate, seed **42**.
+- `aurel data status`: synthetic Parquet is ready; Kaggle source files are not
+  configured.
+- The Kaggle preparation tests use small CSV fixtures and verified DuckDB
+  aggregation + Parquet joins. No actual Kaggle data was available or processed.

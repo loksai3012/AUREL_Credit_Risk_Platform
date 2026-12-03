@@ -26,5 +26,21 @@ aurel data status
 ```
 
 The default `AUREL_DATA_MODE=synthetic` does not require credentials or external
-data. See [BUILD_STATUS.md](BUILD_STATUS.md) for staged implementation and
-verified evidence.
+data. Generate its Parquet dataset and inspect data readiness with:
+
+```bash
+aurel data generate --rows 2500
+aurel data status
+```
+
+For Kaggle, copy `application_train.csv` plus any available supported auxiliary
+CSVs into `data/raw`, set `AUREL_DATA_MODE=kaggle`, then run:
+
+```bash
+aurel data prepare
+```
+
+Preparation converts source CSVs one at a time to Parquet, aggregates supported
+auxiliary tables in DuckDB, and writes model-ready train/test feature Parquet.
+See [BUILD_STATUS.md](BUILD_STATUS.md) for staged implementation and verified
+evidence.
