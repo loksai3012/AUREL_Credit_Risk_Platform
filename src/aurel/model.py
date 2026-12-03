@@ -49,8 +49,6 @@ _NUMERIC_FEATURES = (
     "DAYS_EMPLOYED",
     "REGION_RATING",
     "REGION_RATING_CLIENT",
-    "FLAG_OWN_CAR",
-    "FLAG_OWN_REALTY",
     "CREDIT_INCOME_RATIO",
     "PAYMENT_INCOME_RATIO",
     "CNT_CHILDREN",
@@ -59,6 +57,9 @@ _NUMERIC_FEATURES = (
     "bureau_amt_credit_sum_mean",
     "bureau_amt_credit_sum_debt_mean",
     "bureau_days_credit_mean",
+    "bureau_balance_row_count",
+    "bureau_balance_months_balance_mean",
+    "bureau_balance_status_mean",
     "previous_application_row_count",
     "previous_application_amt_application_mean",
     "previous_application_amt_credit_mean",
@@ -84,6 +85,8 @@ _CATEGORICAL_FEATURES = (
     "NAME_FAMILY_STATUS",
     "NAME_HOUSING_TYPE",
     "OCCUPATION_TYPE",
+    "FLAG_OWN_CAR",
+    "FLAG_OWN_REALTY",
 )
 
 

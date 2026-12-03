@@ -3,6 +3,7 @@ import asyncio
 import httpx
 
 from aurel.api import app
+from aurel.data import generate_synthetic_data
 
 
 def request(method, path, **kwargs):
@@ -64,3 +65,40 @@ def test_score_request_limits_batch_size():
     )
 
     assert response.status_code == 422
+
+
+def test_training_metrics_and_scoring_work_end_to_end(tmp_path, monkeypatch):
+    data_dir = tmp_path / "data"
+    artifacts_dir = tmp_path / "artifacts"
+    monkeypatch.setenv("AUREL_DATA_DIR", str(data_dir))
+    monkeypatch.setenv("AUREL_ARTIFACT_DIR", str(artifacts_dir))
+    monkeypatch.setenv("AUREL_DATA_MODE", "synthetic")
+    generate_synthetic_data(
+        data_dir / "processed" / "demo_train.parquet",
+        rows=1200,
+        seed=42,
+        threads=2,
+    )
+
+    trained = request("POST", "/api/model/train")
+    metrics = request("GET", "/api/model/metrics")
+    scored = request(
+        "POST",
+        "/api/score",
+        json={
+            "applicants": [
+                {
+                    "AGE_YEARS": 35,
+                    "AMT_INCOME_TOTAL": 55000,
+                    "AMT_CREDIT": 25000,
+                    "EXT_SOURCE_SCORE": 0.7,
+                }
+            ]
+        },
+    )
+
+    assert trained.status_code == 200
+    assert metrics.status_code == 200
+    assert metrics.json()["metrics"]["roc_auc"] == trained.json()["metrics"]["roc_auc"]
+    assert scored.status_code == 200
+    assert 0 <= scored.json()["scores"][0]["default_probability"] <= 1

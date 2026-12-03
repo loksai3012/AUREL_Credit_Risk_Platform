@@ -126,11 +126,11 @@ def _aggregate_auxiliary(
     table_name: str,
     source_path: Path,
     output_path: Path,
-) -> None:
+) -> bool:
     columns = _table_columns(connection, source_path)
     key = _AUXILIARY_KEYS.get(table_name, "SK_ID_CURR")
     if key not in columns:
-        return
+        return False
     numeric = [column for column in _AUXILIARY_AGGREGATES[table_name] if column in columns]
     projections = ["COUNT(*) AS " + _identifier(f"{table_name}_row_count")]
     projections.extend(
@@ -144,6 +144,71 @@ def _aggregate_auxiliary(
         f"GROUP BY {_identifier(key)}) TO {_literal(output_path)} "
         "(FORMAT PARQUET, COMPRESSION ZSTD)"
     )
+    return True
+
+
+def _aggregate_bureau_balance(
+    connection: duckdb.DuckDBPyConnection,
+    balance_path: Path,
+    bureau_path: Path,
+    interim_dir: Path,
+    output_path: Path,
+) -> bool:
+    balance_columns = _table_columns(connection, balance_path)
+    bureau_columns = _table_columns(connection, bureau_path)
+    if "SK_ID_BUREAU" not in balance_columns or not {
+        "SK_ID_BUREAU",
+        "SK_ID_CURR",
+    }.issubset(bureau_columns):
+        return False
+
+    loan_features_path = interim_dir / "bureau_balance_by_loan.parquet"
+    loan_projections = ["COUNT(*) AS bureau_balance_row_count"]
+    if "MONTHS_BALANCE" in balance_columns:
+        loan_projections.append(
+            'AVG(TRY_CAST("MONTHS_BALANCE" AS DOUBLE)) '
+            'AS bureau_balance_months_balance_mean'
+        )
+    if "STATUS" in balance_columns:
+        loan_projections.extend(
+            [
+                'AVG(TRY_CAST("STATUS" AS DOUBLE)) AS bureau_balance_status_mean',
+                'COUNT(TRY_CAST("STATUS" AS DOUBLE)) AS bureau_balance_status_count',
+            ]
+        )
+    connection.execute(
+        f"COPY (SELECT SK_ID_BUREAU, {', '.join(loan_projections)} "
+        f"FROM read_parquet({_literal(balance_path)}) GROUP BY SK_ID_BUREAU) "
+        f"TO {_literal(loan_features_path)} (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+
+    feature_columns = _table_columns(connection, loan_features_path)
+    projections = [
+        "bureau.SK_ID_CURR",
+        "SUM(loan.bureau_balance_row_count) AS bureau_balance_row_count",
+    ]
+    if "bureau_balance_months_balance_mean" in feature_columns:
+        projections.append(
+            "SUM(loan.bureau_balance_months_balance_mean "
+            "* loan.bureau_balance_row_count) "
+            "/ SUM(loan.bureau_balance_row_count) "
+            "AS bureau_balance_months_balance_mean"
+        )
+    if "bureau_balance_status_mean" in feature_columns:
+        projections.append(
+            "SUM(loan.bureau_balance_status_mean * loan.bureau_balance_status_count) "
+            "/ NULLIF(SUM(loan.bureau_balance_status_count), 0) "
+            "AS bureau_balance_status_mean"
+        )
+    connection.execute(
+        f"COPY (SELECT {', '.join(projections)} "
+        f"FROM read_parquet({_literal(bureau_path)}) bureau "
+        f"INNER JOIN read_parquet({_literal(loan_features_path)}) loan "
+        "ON bureau.SK_ID_BUREAU = loan.SK_ID_BUREAU "
+        "GROUP BY bureau.SK_ID_CURR) "
+        f"TO {_literal(output_path)} (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+    return True
 
 
 def _join_features(
@@ -197,7 +262,12 @@ def prepare_kaggle_data(
     interim_dir.mkdir(parents=True, exist_ok=True)
     processed_dir.mkdir(parents=True, exist_ok=True)
     temp_dir = interim_dir / "duckdb_tmp"
-    expected_tables = ["application_train", "application_test", *_AUXILIARY_AGGREGATES]
+    expected_tables = [
+        "application_train",
+        "application_test",
+        *_AUXILIARY_AGGREGATES,
+        "bureau_balance",
+    ]
     connection = _connect(threads, temp_dir)
     aggregate_paths: list[tuple[str, Path]] = []
     converted: list[str] = []
@@ -214,13 +284,24 @@ def prepare_kaggle_data(
             converted.append(table_name)
             if table_name in _AUXILIARY_AGGREGATES:
                 aggregate_path = interim_dir / f"{table_name}_features.parquet"
-                _aggregate_auxiliary(connection, table_name, parquet_path, aggregate_path)
-                if aggregate_path.is_file():
+                if _aggregate_auxiliary(connection, table_name, parquet_path, aggregate_path):
                     aggregate_paths.append((table_name, aggregate_path))
 
+        if "bureau_balance" in converted and "bureau" in converted:
+            balance_features_path = interim_dir / "bureau_balance_features.parquet"
+            if _aggregate_bureau_balance(
+                connection,
+                interim_dir / "bureau_balance.parquet",
+                interim_dir / "bureau.parquet",
+                interim_dir,
+                balance_features_path,
+            ):
+                aggregate_paths.append(("bureau_balance", balance_features_path))
+
         for table_name in ("application_train", "application_test"):
-            main_path = interim_dir / f"{table_name}.parquet"
-            if not main_path.is_file():
+            if table_name not in converted:
+                stale_output = processed_dir / f"{table_name}_features.parquet"
+                stale_output.unlink(missing_ok=True)
                 continue
             output_path = processed_dir / f"{table_name}_features.parquet"
             _join_features(connection, table_name, interim_dir, output_path, aggregate_paths)

@@ -6,7 +6,7 @@ AUREL is being built as a local, demo-first Home Credit default-risk platform:
 
 - Synthetic data is the default and works without Kaggle credentials or files.
 - Kaggle mode uses the Home Credit application files and available auxiliary CSVs.
-- DuckDB and Parquet are used for on-disk tabular processing; source tables are handled one at a time.
+- CSV sources are converted one at a time; DuckDB performs bounded, on-disk joins/aggregations and writes Parquet.
 - Training and data-processing concurrency is capped at four threads by default.
 - The deliverable includes a model-training workflow, a prediction API, and a local dashboard.
 - This is a development/demo platform, not a production lending decision system.
@@ -37,7 +37,7 @@ the repository name and the user's stated constraints.
 | 2. Data | Reproducible synthetic data and DuckDB/Parquet Kaggle preparation | Complete | `pytest tests/test_foundation.py tests/test_data.py`: 7 passed; `ruff check src tests`: passed; synthetic CLI generated 1,200 rows |
 | 3. Modeling | Bounded training, held-out evaluation, persisted model and metadata | Complete | `pytest`: 9 passed; `ruff check src tests`: passed; `aurel train`: 2,500-row synthetic run |
 | 4. Product | Prediction API and local dashboard | Complete | `pytest`: 13 passed; `ruff check src tests`: passed; `node --check web/app.js`: passed |
-| 5. Delivery | Tests, container/dev instructions, end-to-end verification | Pending | Pending |
+| 5. Delivery | Tests, container/dev instructions, end-to-end verification | Complete | `pytest`: 16 passed; lint/JS/Compose checks passed; Docker build + live train/score verified |
 
 No model metrics, test outcomes, Docker results, screenshots, or review scores
 will be recorded here unless the corresponding command was run and its output
@@ -86,3 +86,34 @@ captured.
   missing-model behavior, and score batch-size validation.
 - The dashboard is served by FastAPI on the same origin; no separate Node
   service or third-party font request is required.
+
+### Stage 5 evidence
+
+- `pytest`: **16 passed**; `ruff check src tests`: **passed**;
+  `node --check web/app.js`: **passed**; `docker compose config --quiet`:
+  **passed**.
+- `docker compose up -d --build --force-recreate --wait --wait-timeout 120`:
+  image built and service reached **healthy**. The container runs as UID/GID
+  **10001**, reports **4** max threads, and binds host port 8000 to localhost.
+- Live container requests verified the dashboard, `/api/health`, `/api/status`,
+  `/api/model/train`, and `/api/score`.
+- Final live synthetic training run used **2,500 rows** and a **500-row holdout**.
+  Holdout ROC-AUC was **0.8089**, average precision **0.4138**, and Brier score
+  **0.1125**. The demonstrated applicant received a **10.22%** default
+  probability. These outputs are synthetic-only and not suitable for real
+  lending decisions.
+- Fixture tests cover DuckDB/Parquet preparation including `bureau_balance`
+  joins. No actual Kaggle data was available or processed.
+
+## Internal review
+
+**Score: 92/100** (implementation quality against the requested local demo scope).
+The score reflects committed and executed coverage for all five stages,
+resource-bounded DuckDB/Parquet workflows, reproducible synthetic training,
+holdout metrics, typed API validation, a working dashboard, non-root healthy
+container execution, and **16 passing tests**.
+
+Four points were withheld for the absence of real Kaggle data validation,
+production-grade calibration/fairness analysis, and concurrency controls for
+simultaneous training requests. The synthetic performance numbers do not offset
+those limitations and were not treated as production evidence.

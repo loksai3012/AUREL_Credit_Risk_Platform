@@ -58,5 +58,28 @@ aurel serve
 
 Open `http://127.0.0.1:8000`. The API includes `/api/health`, `/api/status`,
 `/api/model/metrics`, `/api/model/train`, and `/api/score`.
+
+## Container
+
+The Compose setup binds only to localhost and persists processed Parquet and
+model artifacts in named volumes:
+
+```bash
+docker compose up --build
+```
+
+For Kaggle mode, place source CSVs in `data/raw`, then run
+`AUREL_DATA_MODE=kaggle docker compose up --build` and
+`docker compose exec aurel aurel data prepare`. The mounted raw directory is
+read-only inside the container. `AUREL_MAX_THREADS` accepts values from 1 to 4.
+
+## Verification
+
+```bash
+pytest
+ruff check src tests
+node --check web/app.js
+```
+
 See [BUILD_STATUS.md](BUILD_STATUS.md) for staged implementation and verified
 evidence.

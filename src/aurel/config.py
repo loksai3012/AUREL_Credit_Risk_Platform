@@ -6,7 +6,18 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+def _project_root() -> Path:
+    configured = os.getenv("AUREL_HOME")
+    if configured:
+        return Path(configured).expanduser().resolve()
+    source_root = Path(__file__).resolve().parents[2]
+    if (source_root / "pyproject.toml").is_file():
+        return source_root
+    return Path.cwd().resolve()
+
+
+PROJECT_ROOT = _project_root()
 
 
 def _bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:

@@ -73,6 +73,77 @@ def test_kaggle_prepare_requires_application_train(tmp_path):
         prepare_kaggle_data(tmp_path / "missing", tmp_path / "data")
 
 
+def test_kaggle_prepare_does_not_reuse_an_old_aggregate(tmp_path):
+    kaggle_dir = tmp_path / "kaggle"
+    data_dir = tmp_path / "workspace-data"
+    kaggle_dir.mkdir()
+    pd.DataFrame({"SK_ID_CURR": [1, 2], "TARGET": [0, 1]}).to_csv(
+        kaggle_dir / "application_train.csv", index=False
+    )
+    bureau_path = kaggle_dir / "bureau.csv"
+    pd.DataFrame({"SK_ID_CURR": [1], "AMT_CREDIT_SUM": [100]}).to_csv(
+        bureau_path, index=False
+    )
+    prepare_kaggle_data(kaggle_dir, data_dir, threads=1)
+
+    pd.DataFrame({"UNEXPECTED_KEY": [1], "AMT_CREDIT_SUM": [100]}).to_csv(
+        bureau_path, index=False
+    )
+    result = prepare_kaggle_data(kaggle_dir, data_dir, threads=1)
+    connection = duckdb.connect()
+    try:
+        columns = {
+            row[0]
+            for row in connection.execute(
+                "DESCRIBE SELECT * FROM read_parquet(?)",
+                [result["outputs"]["application_train"]],
+            ).fetchall()
+        }
+    finally:
+        connection.close()
+
+    assert result["aggregated_tables"] == []
+    assert "bureau_row_count" not in columns
+
+
+def test_kaggle_prepare_aggregates_bureau_balance_through_bureau_map(tmp_path):
+    kaggle_dir = tmp_path / "kaggle"
+    data_dir = tmp_path / "workspace-data"
+    kaggle_dir.mkdir()
+    pd.DataFrame({"SK_ID_CURR": [1, 2], "TARGET": [0, 1]}).to_csv(
+        kaggle_dir / "application_train.csv", index=False
+    )
+    pd.DataFrame(
+        {
+            "SK_ID_CURR": [1, 1, 2],
+            "SK_ID_BUREAU": [10, 11, 12],
+            "AMT_CREDIT_SUM": [100, 200, 300],
+        }
+    ).to_csv(kaggle_dir / "bureau.csv", index=False)
+    pd.DataFrame(
+        {
+            "SK_ID_BUREAU": [10, 10, 11, 12],
+            "MONTHS_BALANCE": [-1, -2, -1, -1],
+            "STATUS": ["0", "1", "C", "2"],
+        }
+    ).to_csv(kaggle_dir / "bureau_balance.csv", index=False)
+
+    result = prepare_kaggle_data(kaggle_dir, data_dir, threads=2)
+    connection = duckdb.connect()
+    try:
+        rows = connection.execute(
+            "SELECT SK_ID_CURR, bureau_balance_row_count, "
+            "bureau_balance_months_balance_mean, bureau_balance_status_mean "
+            "FROM read_parquet(?) ORDER BY SK_ID_CURR",
+            [result["outputs"]["application_train"]],
+        ).fetchall()
+    finally:
+        connection.close()
+
+    assert result["aggregated_tables"] == ["bureau", "bureau_balance"]
+    assert rows == [(1, 3, -4 / 3, 0.5), (2, 1, -1.0, 2.0)]
+
+
 def test_synthetic_data_rejects_too_few_rows(tmp_path):
     with pytest.raises(ValueError, match="at least 200"):
         generate_synthetic_data(tmp_path / "small.parquet", rows=199)
