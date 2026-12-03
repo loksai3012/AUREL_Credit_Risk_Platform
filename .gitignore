@@ -10,6 +10,11 @@ htmlcov/
 node_modules/
 dist/
 build/
+*.egg-info/
+.mypy_cache/
+.DS_Store
+artifacts/*
+!artifacts/.gitkeep
 data/raw/*
 data/interim/*
 data/processed/*
@@ -17,5 +22,4 @@ data/processed/*
 !data/interim/.gitkeep
 !data/processed/.gitkeep
 *.zip
-.DS_Store
 kaggle.json
