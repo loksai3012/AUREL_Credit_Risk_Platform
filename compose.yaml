@@ -1,0 +1,34 @@
+services:
+  aurel:
+    build:
+      context: .
+    image: aurel-credit-risk:local
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      AUREL_HOME: /app
+      AUREL_DATA_DIR: /app/data
+      AUREL_KAGGLE_DIR: /app/data/raw
+      AUREL_ARTIFACT_DIR: /app/artifacts
+      AUREL_DATA_MODE: ${AUREL_DATA_MODE:-synthetic}
+      AUREL_MAX_THREADS: ${AUREL_MAX_THREADS:-4}
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - aurel-interim:/app/data/interim
+      - aurel-processed:/app/data/processed
+      - aurel-artifacts:/app/artifacts
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  aurel-interim:
+  aurel-processed:
+  aurel-artifacts:

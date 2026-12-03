@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101b2c">
+    <title>AUREL | Credit Risk Lab</title>
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="AUREL home">
+          <span class="brand-mark">A</span>
+          <span><strong>AUREL</strong><small>RISK INTELLIGENCE</small></span>
+        </a>
+        <nav>
+          <a class="nav-link active" href="#overview"><span class="nav-icon">◈</span>Overview</a>
+          <a class="nav-link" href="#model"><span class="nav-icon">⌁</span>Model lab</a>
+          <a class="nav-link" href="#scoring"><span class="nav-icon">◎</span>Risk explorer</a>
+        </nav>
+        <div class="sidebar-note">
+          <span class="live-dot"></span>
+          <div><strong>Local workspace</strong><small>Private by default</small></div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">CREDIT RISK PLATFORM <span>/</span> OVERVIEW</p>
+            <h1>Risk, made legible.</h1>
+            <p class="subheading">Explore model health and test applicant risk scores in a local demo.</p>
+          </div>
+          <div class="mode-pill"><span class="live-dot"></span><span id="mode-label">Checking workspace…</span></div>
+        </header>
+
+        <section id="overview" class="section">
+          <div class="section-heading">
+            <div><p class="eyebrow">WORKSPACE</p><h2>At a glance</h2></div>
+            <button id="refresh-button" class="button button-quiet" type="button">Refresh status</button>
+          </div>
+          <div class="overview-grid">
+            <article class="overview-card">
+              <span class="card-icon icon-teal">▦</span>
+              <div><p class="card-label">Data mode</p><strong id="data-mode">—</strong><small id="data-ready">Checking dataset…</small></div>
+            </article>
+            <article class="overview-card">
+              <span class="card-icon icon-violet">⌘</span>
+              <div><p class="card-label">Training threads</p><strong id="thread-count">—</strong><small>Resource cap: 4</small></div>
+            </article>
+            <article class="overview-card">
+              <span class="card-icon icon-amber">◉</span>
+              <div><p class="card-label">Model status</p><strong id="model-status">—</strong><small id="model-detail">No model loaded yet</small></div>
+            </article>
+          </div>
+          <p id="status-message" class="inline-message" role="status"></p>
+        </section>
+
+        <section id="model" class="section">
+          <div class="section-heading">
+            <div><p class="eyebrow">MODEL LAB</p><h2>Evaluation snapshot</h2></div>
+            <button id="train-button" class="button button-primary" type="button">Train model <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="metric-grid">
+            <article class="metric-card"><span>ROC-AUC</span><strong id="metric-auc">—</strong><small>Ranking quality · holdout</small></article>
+            <article class="metric-card"><span>Average precision</span><strong id="metric-ap">—</strong><small>Positive-class retrieval</small></article>
+            <article class="metric-card"><span>Brier score</span><strong id="metric-brier">—</strong><small>Probability error · lower is better</small></article>
+            <article class="metric-card"><span>Holdout size</span><strong id="metric-holdout">—</strong><small>Unseen evaluation rows</small></article>
+          </div>
+          <div class="model-footnote">
+            <span class="info-mark">i</span>
+            <p id="model-note">Metrics appear after a model run. Synthetic benchmark results are not evidence of real-world lending performance.</p>
+          </div>
+        </section>
+
+        <section id="scoring" class="section scoring-section">
+          <div class="section-heading">
+            <div><p class="eyebrow">RISK EXPLORER</p><h2>Applicant score preview</h2></div>
+            <span class="soft-label">Single-record demo</span>
+          </div>
+          <div class="scoring-layout">
+            <form id="score-form" class="score-form">
+              <p class="form-intro">Enter available model features. Blank fields are imputed by the training pipeline.</p>
+              <div id="feature-fields" class="feature-fields"><p class="muted">Train or load a model to see supported inputs.</p></div>
+              <button id="score-button" class="button button-dark" type="submit" disabled>Calculate demo score <span aria-hidden="true">→</span></button>
+            </form>
+            <div class="score-result" aria-live="polite">
+              <div class="result-orbit"><span class="orbit-inner">◎</span></div>
+              <p class="eyebrow">ESTIMATED DEFAULT PROBABILITY</p>
+              <strong id="score-value">—<small>%</small></strong>
+              <span id="risk-band" class="risk-band">Waiting for input</span>
+              <p id="score-message" class="result-message">Scores are illustrative risk estimates, not lending decisions.</p>
+            </div>
+          </div>
+        </section>
+
+        <footer>
+          <span>AUREL · LOCAL DEMO</span>
+          <span>Not validated for real credit decisions</span>
+        </footer>
+      </main>
+    </div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
