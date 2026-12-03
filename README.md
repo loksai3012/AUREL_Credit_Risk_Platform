@@ -31,6 +31,7 @@ data. Generate its Parquet dataset and inspect data readiness with:
 ```bash
 aurel data generate --rows 2500
 aurel data status
+aurel train
 ```
 
 For Kaggle, copy `application_train.csv` plus any available supported auxiliary
@@ -42,5 +43,10 @@ aurel data prepare
 
 Preparation converts source CSVs one at a time to Parquet, aggregates supported
 auxiliary tables in DuckDB, and writes model-ready train/test feature Parquet.
+Training performs a two-candidate logistic-regression search with a stratified
+held-out evaluation and writes the model and metrics under `artifacts/`.
+Scoring probabilities and risk bands are demo outputs, not calibrated lending
+decisions; validate representativeness, calibration, fairness, and thresholds
+before any real-world use.
 See [BUILD_STATUS.md](BUILD_STATUS.md) for staged implementation and verified
 evidence.

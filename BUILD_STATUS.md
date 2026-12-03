@@ -35,7 +35,7 @@ the repository name and the user's stated constraints.
 |---|---|---|---|
 | 1. Foundation | Project configuration, safe defaults, health API, build tracking | Complete | `pytest tests/test_foundation.py`: 3 passed; `ruff check src tests`: passed; `aurel data status`: synthetic mode, four threads |
 | 2. Data | Reproducible synthetic data and DuckDB/Parquet Kaggle preparation | Complete | `pytest tests/test_foundation.py tests/test_data.py`: 7 passed; `ruff check src tests`: passed; synthetic CLI generated 1,200 rows |
-| 3. Modeling | Bounded training, held-out evaluation, persisted model and metadata | Pending | Pending |
+| 3. Modeling | Bounded training, held-out evaluation, persisted model and metadata | Complete | `pytest`: 9 passed; `ruff check src tests`: passed; `aurel train`: 2,500-row synthetic run |
 | 4. Product | Prediction API and local dashboard | Pending | Pending |
 | 5. Delivery | Tests, container/dev instructions, end-to-end verification | Pending | Pending |
 
@@ -62,3 +62,18 @@ captured.
   configured.
 - The Kaggle preparation tests use small CSV fixtures and verified DuckDB
   aggregation + Parquet joins. No actual Kaggle data was available or processed.
+
+### Stage 3 evidence
+
+- `pytest`: **9 passed**; `ruff check src tests`: **passed**.
+- `aurel data generate` and `aurel train` executed in synthetic mode using
+  seed **42**, **2,500** rows (**405** synthetic defaults; **16.2%**).
+- The training split was **2,000 train / 500 holdout**; the two-candidate,
+  three-fold search selected `classifier__C=0.1` with cross-validation ROC-AUC
+  **0.7668**.
+- Held-out metrics: ROC-AUC **0.8087**, average precision **0.4139**, Brier
+  score **0.1125**. At the example 0.25 review threshold, recall was **0.5185**
+  and precision **0.4158**; at 0.5, recall was **0.0988** and precision
+  **0.4000**.
+- These are synthetic-only benchmark metrics and do not establish real-world
+  performance, calibration, fairness, or lending suitability.

@@ -68,12 +68,11 @@ def generate_synthetic_data(
     owns_car = rng.binomial(1, 0.48, size=rows)
     owns_home = rng.binomial(1, 0.62, size=rows)
     log_odds = (
-        -3.1
-        + 1.8 * (0.55 - external_score)
-        + 1.15 * loan_to_income
-        + 0.065 * (region_rating - 1)
-        + 0.055 * np.maximum(3 - employment_years, 0)
-        - 0.12 * owns_home
+        -2.8
+        + 5.0 * (0.55 - external_score)
+        + 2.8 * loan_to_income
+        + 0.22 * np.maximum(3 - employment_years, 0)
+        - 0.15 * owns_home
     )
     probability = 1 / (1 + np.exp(-log_odds))
     target = rng.binomial(1, probability)
