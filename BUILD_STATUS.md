@@ -36,7 +36,7 @@ the repository name and the user's stated constraints.
 | 1. Foundation | Project configuration, safe defaults, health API, build tracking | Complete | `pytest tests/test_foundation.py`: 3 passed; `ruff check src tests`: passed; `aurel data status`: synthetic mode, four threads |
 | 2. Data | Reproducible synthetic data and DuckDB/Parquet Kaggle preparation | Complete | `pytest tests/test_foundation.py tests/test_data.py`: 7 passed; `ruff check src tests`: passed; synthetic CLI generated 1,200 rows |
 | 3. Modeling | Bounded training, held-out evaluation, persisted model and metadata | Complete | `pytest`: 9 passed; `ruff check src tests`: passed; `aurel train`: 2,500-row synthetic run |
-| 4. Product | Prediction API and local dashboard | Pending | Pending |
+| 4. Product | Prediction API and local dashboard | Complete | `pytest`: 13 passed; `ruff check src tests`: passed; `node --check web/app.js`: passed |
 | 5. Delivery | Tests, container/dev instructions, end-to-end verification | Pending | Pending |
 
 No model metrics, test outcomes, Docker results, screenshots, or review scores
@@ -77,3 +77,12 @@ captured.
   **0.4000**.
 - These are synthetic-only benchmark metrics and do not establish real-world
   performance, calibration, fairness, or lending suitability.
+
+### Stage 4 evidence
+
+- `pytest`: **13 passed**; `ruff check src tests`: **passed**;
+  `node --check web/app.js`: **passed**.
+- API tests exercised the health/status paths, dashboard/static asset responses,
+  missing-model behavior, and score batch-size validation.
+- The dashboard is served by FastAPI on the same origin; no separate Node
+  service or third-party font request is required.

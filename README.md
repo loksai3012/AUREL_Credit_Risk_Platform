@@ -47,6 +47,16 @@ Training performs a two-candidate logistic-regression search with a stratified
 held-out evaluation and writes the model and metrics under `artifacts/`.
 Scoring probabilities and risk bands are demo outputs, not calibrated lending
 decisions; validate representativeness, calibration, fairness, and thresholds
-before any real-world use.
+before any real-world use. The displayed demo bands are low below 25%, medium
+from 25% to below 50%, and high at or above 50%.
+
+Run the API and dashboard on localhost:
+
+```bash
+aurel serve
+```
+
+Open `http://127.0.0.1:8000`. The API includes `/api/health`, `/api/status`,
+`/api/model/metrics`, `/api/model/train`, and `/api/score`.
 See [BUILD_STATUS.md](BUILD_STATUS.md) for staged implementation and verified
 evidence.

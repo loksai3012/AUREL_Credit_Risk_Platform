@@ -1,4 +1,6 @@
-from fastapi.testclient import TestClient
+import asyncio
+
+import httpx
 
 from aurel.api import app
 from aurel.config import get_settings
@@ -29,7 +31,14 @@ def test_health_endpoint_reports_safe_runtime_defaults(monkeypatch):
     monkeypatch.delenv("AUREL_DATA_MODE", raising=False)
     monkeypatch.delenv("AUREL_MAX_THREADS", raising=False)
 
-    response = TestClient(app).get("/api/health")
+    async def get_health():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            return await client.get("/api/health")
+
+    response = asyncio.run(get_health())
 
     assert response.status_code == 200
     assert response.json()["data_mode"] == "synthetic"

@@ -17,6 +17,9 @@ def main() -> None:
     data_parser.add_argument("action", choices=["status", "generate", "prepare"])
     data_parser.add_argument("--rows", type=int, default=2500)
     subparsers.add_parser("train", help="Train and evaluate the risk model")
+    serve_parser = subparsers.add_parser("serve", help="Run the local API and dashboard")
+    serve_parser.add_argument("--host", default="127.0.0.1")
+    serve_parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
     if args.command == "data":
@@ -35,6 +38,10 @@ def main() -> None:
         print(json.dumps(result, indent=2))
     elif args.command == "train":
         print(json.dumps(train_model(), indent=2))
+    elif args.command == "serve":
+        import uvicorn
+
+        uvicorn.run("aurel.api:app", host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

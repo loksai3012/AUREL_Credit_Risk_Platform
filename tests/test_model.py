@@ -37,6 +37,8 @@ def test_training_persists_holdout_metrics_and_scores_an_applicant(tmp_path):
     assert metadata["decision_threshold"] == 0.5
     assert 0 <= scores[0]["default_probability"] <= 1
     assert scores[0]["risk_band"] in {"low", "medium", "high"}
+    with pytest.raises(ValueError, match="unsupported fields"):
+        score_applicants([{"UNKNOWN_FEATURE": 1}], artifact_dir)
 
 
 def test_training_requires_both_target_classes(tmp_path):

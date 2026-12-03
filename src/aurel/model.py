@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -301,8 +302,37 @@ def score_applicants(
     if not applicants:
         raise ValueError("At least one applicant is required")
     model, metadata = load_model_bundle(artifact_dir)
-    feature_columns = metadata["numeric_features"] + metadata["categorical_features"]
-    frame = pd.DataFrame(applicants).reindex(columns=feature_columns)
+    numeric = metadata["numeric_features"]
+    categorical = metadata["categorical_features"]
+    feature_columns = numeric + categorical
+    valid_columns = set(feature_columns)
+    normalized_records: list[dict[str, Any]] = []
+    for index, applicant in enumerate(applicants):
+        unknown = set(applicant) - valid_columns
+        if unknown:
+            raise ValueError(f"Applicant {index} contains unsupported fields: {sorted(unknown)}")
+        if not any(value is not None for value in applicant.values()):
+            raise ValueError(f"Applicant {index} must include at least one non-empty feature")
+        normalized: dict[str, Any] = {}
+        for key in numeric:
+            value = applicant.get(key)
+            if value is None:
+                normalized[key] = float("nan")
+            else:
+                try:
+                    number = float(value)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"Applicant {index} field {key} must be numeric") from exc
+                if not math.isfinite(number):
+                    raise ValueError(f"Applicant {index} field {key} must be finite")
+                normalized[key] = number
+        for key in categorical:
+            value = applicant.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"Applicant {index} field {key} must be text")
+            normalized[key] = value
+        normalized_records.append(normalized)
+    frame = pd.DataFrame(normalized_records, columns=feature_columns)
     with threadpool_limits(limits=get_settings().max_threads):
         probabilities = model.predict_proba(frame)[:, 1]
     scores = []
